@@ -1,0 +1,463 @@
+﻿<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>AI Global Chat</title>
+  <style>
+    :root{
+      --bg:#0b0d12; --card:#121625; --muted:#9aa4b2; --text:#e8eef6;
+      --accent:#7c5cff; --border:rgba(255,255,255,.08);
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;
+      background:
+        radial-gradient(1200px 600px at 70% -10%, rgba(124,92,255,.35), transparent),
+        radial-gradient(900px 500px at 0% 0%, rgba(0,200,255,.18), transparent),
+        var(--bg);
+      color:var(--text);
+    }
+    header{
+      position:sticky; top:0; z-index:10;
+      backdrop-filter:blur(10px);
+      background:rgba(11,13,18,.75);
+      border-bottom:1px solid var(--border);
+      padding:14px 16px;
+      display:flex; gap:12px; align-items:center; justify-content:space-between; flex-wrap:wrap;
+    }
+    .brand{display:flex; gap:12px; align-items:center}
+    .logo{
+      width:42px; height:42px; border-radius:14px; display:grid; place-items:center;
+      background:linear-gradient(135deg, rgba(124,92,255,.95), rgba(0,200,255,.65));
+      font-weight:900;
+    }
+    .title{font-weight:900; letter-spacing:.2px}
+    .subtitle{color:var(--muted); font-size:13px}
+    .controls{display:flex; gap:10px; align-items:center; flex-wrap:wrap}
+    .chip{
+      display:flex; gap:8px; align-items:center;
+      padding:8px 10px; border:1px solid var(--border); border-radius:14px;
+      background:rgba(18,22,37,.75); color:var(--muted); font-size:13px;
+    }
+    .chip select,.chip input[type="text"]{
+      background:transparent; border:none; outline:none; color:var(--text);
+    }
+    .chip input[type="text"]{width:190px}
+    .wrap{width:min(1100px, 92vw); margin:18px auto 28px}
+    .chat{
+      border:1px solid var(--border);
+      background:rgba(18,22,37,.6);
+      border-radius:18px;
+      padding:14px;
+      min-height:58vh; max-height:68vh;
+      overflow:auto;
+    }
+    .msg{display:grid; gap:6px; margin:10px 0}
+    .row{display:flex; gap:10px; justify-content:space-between; align-items:center}
+    .meta{display:flex; gap:10px; align-items:baseline; color:var(--muted); font-size:12px}
+    .tools{display:flex; gap:8px}
+    .mini{
+      font-size:12px; padding:6px 10px; border-radius:12px;
+      border:1px solid var(--border);
+      background:rgba(18,22,37,.75);
+      color:var(--text);
+      cursor:pointer;
+    }
+    .mini:hover{border-color:rgba(124,92,255,.5)}
+    .bubble{
+      padding:12px;
+      border-radius:16px;
+      border:1px solid var(--border);
+      line-height:1.65;
+      white-space:pre-wrap;
+      word-wrap:break-word;
+    }
+    .msg.user .bubble{background:rgba(124,92,255,.18)}
+    .msg.assistant .bubble{background:rgba(0,200,255,.12)}
+    .sources{
+      margin-top:8px;
+      padding:10px;
+      border:1px dashed rgba(255,255,255,.14);
+      border-radius:14px;
+      color:var(--muted);
+      font-size:13px;
+      direction:ltr;
+    }
+    .sources a{color:var(--text)}
+    .composer{
+      margin-top:12px;
+      display:grid;
+      grid-template-columns:1fr auto;
+      gap:10px;
+      align-items:stretch;
+    }
+    textarea{
+      resize:vertical;
+      min-height:54px; max-height:220px;
+      padding:12px;
+      border-radius:16px;
+      border:1px solid var(--border);
+      background:rgba(18,22,37,.75);
+      color:var(--text);
+      outline:none;
+    }
+    textarea:focus{border-color:rgba(124,92,255,.6)}
+    .btn{
+      padding:12px 16px;
+      border-radius:16px;
+      border:1px solid rgba(124,92,255,.5);
+      background:rgba(124,92,255,.35);
+      color:var(--text);
+      font-weight:800;
+      cursor:pointer;
+    }
+    .btn:hover{background:rgba(124,92,255,.5)}
+    .btn.ghost{
+      background:transparent;
+      border:1px solid var(--border);
+      color:var(--muted);
+    }
+    .btn.ghost:hover{color:var(--text); border-color:rgba(124,92,255,.5)}
+    footer{margin-top:10px; color:var(--muted); font-size:12px}
+    .hint{color:var(--muted); font-size:12px; margin-top:6px}
+    .error{
+      margin-top:10px;
+      border:1px solid rgba(255,80,80,.35);
+      background:rgba(255,80,80,.08);
+      padding:10px;
+      border-radius:14px;
+      color:#ffd2d2;
+      display:none;
+      line-height:1.6;
+    }
+    .error code{color:#fff}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo">AI</div>
+      <div>
+        <div class="title">AI Global Chat</div>
+        <div class="subtitle">Static UI (GitHub Pages) • Backend API خارجي • RTL/LTR</div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <label class="chip" title="ضع رابط سيرفرك الذي يستقبل /api/chat">
+        <span>API</span>
+        <input id="apiBase" type="text" placeholder="https://your-backend.com" />
+      </label>
+
+      <label class="chip">
+        <span>Web Search</span>
+        <input id="webSearch" type="checkbox" />
+      </label>
+
+      <label class="chip">
+        <span>Reasoning</span>
+        <select id="reasoning">
+          <option value="">Auto</option>
+          <option value="low">Low</option>
+          <option value="medium">Medium</option>
+          <option value="high">High</option>
+        </select>
+      </label>
+
+      <label class="chip">
+        <span>Model</span>
+        <input id="model" type="text" value="gpt-5.2" />
+      </label>
+
+      <button id="clear" class="btn ghost">مسح المحادثة</button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section id="chat" class="chat"></section>
+
+    <div class="hint">
+      ✅ اكتب رابط الـ Backend في خانة <b>API</b> (مثال: <code>https://myapp.onrender.com</code>).<br/>
+      إذا تركتها فارغة سيحاول استخدام <code>/api/chat</code> على نفس الدومين (لن يعمل على GitHub Pages إلا إذا عندك بروكسي).
+    </div>
+
+    <div id="errBox" class="error"></div>
+
+    <section class="composer">
+      <textarea id="input" rows="2" placeholder="اكتب سؤالك بأي لغة… (Enter للإرسال، Shift+Enter لسطر جديد)"></textarea>
+      <button id="send" class="btn">إرسال</button>
+    </section>
+
+    <footer>⚠️ لا تضع مفتاح OpenAI داخل هذا الملف أبدًا. المفتاح يجب أن يبقى في الـ Backend فقط.</footer>
+  </main>
+
+<script>
+(() => {
+  const chatEl = document.getElementById("chat");
+  const inputEl = document.getElementById("input");
+  const sendBtn  = document.getElementById("send");
+  const clearBtn = document.getElementById("clear");
+
+  const apiBaseEl = document.getElementById("apiBase");
+  const webSearchEl = document.getElementById("webSearch");
+  const reasoningEl = document.getElementById("reasoning");
+  const modelEl = document.getElementById("model");
+
+  const errBox = document.getElementById("errBox");
+
+  const STORAGE_KEY = "ai_web_singlefile_v1";
+  const SETTINGS_KEY = "ai_web_singlefile_settings_v1";
+
+  let history = loadHistory();
+  let settings = loadSettings();
+
+  // Apply settings to UI
+  apiBaseEl.value = settings.apiBase || "";
+  webSearchEl.checked = !!settings.webSearch;
+  reasoningEl.value = settings.reasoning || "";
+  modelEl.value = settings.model || "gpt-5.2";
+
+  function isRTL(text=""){
+    return /[\u0591-\u07FF\uFB1D-\uFDFD\uFE70-\uFEFC]/.test(text);
+  }
+
+  function escapeHtml(str){
+    return String(str)
+      .replaceAll("&","&amp;")
+      .replaceAll("<","&lt;")
+      .replaceAll(">","&gt;")
+      .replaceAll('"',"&quot;")
+      .replaceAll("'","&#039;");
+  }
+
+  function showError(html){
+    errBox.style.display = "block";
+    errBox.innerHTML = html;
+  }
+  function hideError(){
+    errBox.style.display = "none";
+    errBox.innerHTML = "";
+  }
+
+  function normalizeBaseUrl(u){
+    const s = (u || "").trim();
+    if(!s) return "";
+    return s.replace(/\/+$/,""); // remove trailing slashes
+  }
+
+  function apiUrl(path){
+    const base = normalizeBaseUrl(apiBaseEl.value);
+    if(!base) return path; // same-origin
+    return base + path;
+  }
+
+  function saveSettings(){
+    const next = {
+      apiBase: apiBaseEl.value.trim(),
+      webSearch: webSearchEl.checked,
+      reasoning: reasoningEl.value || "",
+      model: modelEl.value || "gpt-5.2"
+    };
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(next));
+    settings = next;
+  }
+
+  function loadSettings(){
+    try{
+      const raw = localStorage.getItem(SETTINGS_KEY);
+      const parsed = raw ? JSON.parse(raw) : {};
+      return parsed && typeof parsed === "object" ? parsed : {};
+    }catch{
+      return {};
+    }
+  }
+
+  apiBaseEl.addEventListener("change", saveSettings);
+  webSearchEl.addEventListener("change", saveSettings);
+  reasoningEl.addEventListener("change", saveSettings);
+  modelEl.addEventListener("change", saveSettings);
+
+  function render(){
+    chatEl.innerHTML = "";
+    for(const m of history) chatEl.appendChild(renderMsg(m));
+    chatEl.scrollTop = chatEl.scrollHeight;
+  }
+
+  function renderMsg(m){
+    const wrap = document.createElement("div");
+    wrap.className = "msg " + m.role;
+
+    const row = document.createElement("div");
+    row.className = "row";
+
+    const meta = document.createElement("div");
+    meta.className = "meta";
+
+    const who = document.createElement("span");
+    who.textContent = (m.role === "user") ? "أنت" : "AI";
+
+    const time = document.createElement("span");
+    time.textContent = new Date(m.ts).toLocaleString();
+
+    meta.appendChild(who);
+    meta.appendChild(time);
+
+    const tools = document.createElement("div");
+    tools.className = "tools";
+
+    const copyBtn = document.createElement("button");
+    copyBtn.className = "mini";
+    copyBtn.textContent = "نسخ";
+    copyBtn.onclick = async () => {
+      await navigator.clipboard.writeText(m.content || "");
+      copyBtn.textContent = "تم";
+      setTimeout(()=>copyBtn.textContent="نسخ", 900);
+    };
+
+    tools.appendChild(copyBtn);
+
+    row.appendChild(meta);
+    row.appendChild(tools);
+
+    const bubble = document.createElement("div");
+    bubble.className = "bubble";
+    bubble.dir = isRTL(m.content) ? "rtl" : "ltr";
+    bubble.innerHTML = escapeHtml(m.content || "");
+
+    wrap.appendChild(row);
+    wrap.appendChild(bubble);
+
+    if (Array.isArray(m.sources) && m.sources.length){
+      const box = document.createElement("div");
+      box.className = "sources";
+      box.innerHTML =
+        "<b>Sources</b><br/>" +
+        m.sources.map(s => {
+          const t = escapeHtml(s.title || s.url);
+          const u = escapeHtml(s.url);
+          return "• <a href=\\"" + u + "\\" target=\\"_blank\\" rel=\\"noopener noreferrer\\">" + t + "</a>";
+        }).join("<br/>");
+      wrap.appendChild(box);
+    }
+
+    return wrap;
+  }
+
+  function saveHistory(){
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(history));
+  }
+
+  function loadHistory(){
+    try{
+      const raw = localStorage.getItem(STORAGE_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    }catch{
+      return [];
+    }
+  }
+
+  function addMsg(role, content, extra={}){
+    history.push({ role, content, ts: Date.now(), ...extra });
+    if(history.length > 60) history = history.slice(-60);
+    saveHistory();
+    render();
+  }
+
+  async function send(){
+    hideError();
+
+    const text = (inputEl.value || "").trim();
+    if(!text) return;
+
+    // إذا المستخدم على GitHub Pages وما حدد API
+    const base = normalizeBaseUrl(apiBaseEl.value);
+    const onGithubPages = location.hostname.endsWith("github.io");
+    if(onGithubPages && !base){
+      showError(
+        "لازم تكتب رابط الـ Backend في خانة <b>API</b>.<br/>" +
+        "مثال: <code>https://your-backend.onrender.com</code>"
+      );
+      return;
+    }
+
+    inputEl.value = "";
+    addMsg("user", text);
+
+    // placeholder
+    const placeholderId = Date.now() + "_pending";
+    history.push({ role: "assistant", content: "…", ts: Date.now(), _id: placeholderId });
+    render();
+
+    const payloadSettings = {
+      webSearch: webSearchEl.checked,
+      reasoning: reasoningEl.value || "",
+      model: modelEl.value || "gpt-5.2"
+    };
+
+    // أرسل آخر 20 رسالة "قبل" رسالة المستخدم الحالية لتجنب تكرارها
+    const clean = history.filter(m => !m._id);
+    const last = clean.slice(0, -1).slice(-20).map(m => ({ role: m.role, content: m.content }));
+
+    try{
+      const r = await fetch(apiUrl("/api/chat"), {
+        method: "POST",
+        headers: { "Content-Type":"application/json" },
+        body: JSON.stringify({ message: text, history: last, settings: payloadSettings })
+      });
+
+      const dataText = await r.text();
+      let data;
+      try{ data = JSON.parse(dataText); }catch{ data = { error:"BAD_JSON", raw:dataText }; }
+
+      const idx = history.findIndex(m => m._id === placeholderId);
+      if(idx !== -1) history.splice(idx, 1);
+
+      if(!r.ok){
+        const msg = data?.error ? String(data.error) : ("HTTP_" + r.status);
+        addMsg("assistant", "حدث خطأ من السيرفر: " + msg);
+        showError(
+          "فشل الاتصال بالـ Backend.<br/>" +
+          "تحقق من رابط <b>API</b> وأنه يعمل، وأن الـ Backend يسمح بـ CORS.<br/>" +
+          "تفاصيل: <code>" + escapeHtml(msg) + "</code>"
+        );
+        return;
+      }
+
+      addMsg("assistant", data.reply || "لم يتم إرجاع نص.", { sources: data.sources || [] });
+
+    }catch(e){
+      console.error(e);
+      const idx = history.findIndex(m => m._id === placeholderId);
+      if(idx !== -1) history.splice(idx, 1);
+
+      addMsg("assistant", "حدث خطأ في الاتصال بالـ Backend.");
+      showError(
+        "تعذر الوصول للـ Backend (شبكة/CORS/رابط خاطئ).<br/>" +
+        "تفاصيل: <code>" + escapeHtml(e?.message || String(e)) + "</code>"
+      );
+    }
+  }
+
+  sendBtn.addEventListener("click", send);
+
+  inputEl.addEventListener("keydown", (e) => {
+    if(e.key === "Enter" && !e.shiftKey){
+      e.preventDefault();
+      send();
+    }
+  });
+
+  clearBtn.addEventListener("click", () => {
+    history = [];
+    saveHistory();
+    render();
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
